@@ -160,7 +160,7 @@ export function Bookings({ api }: { api: CustomerApi }) {
   );
   const now = useClock();
   return (
-    <main id="main" className="shell page">
+    <main id="main" tabIndex={-1} className="shell page">
       <div className="page-heading">
         <h1>My Bookings</h1>
         <p className="muted">View your tickets and manage upcoming bookings.</p>
