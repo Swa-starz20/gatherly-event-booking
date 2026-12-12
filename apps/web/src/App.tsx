@@ -1,13 +1,26 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
-import type { Session } from "./api.js";
+import { apiClient, type Session } from "./api.js";
 import { Auth } from "./Auth.js";
+import { Discover } from "./Discover.js";
 
 export function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [{ session, expired }, setAuth] = useState<{ session: Session | null; expired: boolean }>({
+    session: null,
+    expired: false,
+  });
+  const api = useMemo(
+    () =>
+      apiClient(session?.token, () => {
+        setAuth((current) =>
+          current.session === session ? { session: null, expired: true } : current,
+        );
+      }),
+    [session],
+  );
 
   function login(next: Session) {
-    setSession(next);
+    setAuth({ session: next, expired: false });
   }
 
   return (
@@ -26,7 +39,11 @@ export function App() {
                 <NavLink to="/events">Discover</NavLink>
                 <NavLink to="/bookings">My Bookings</NavLink>
                 {session.user.role === "ADMIN" && <span className="badge">Administrator</span>}
-                <button type="button" className="quiet" onClick={() => setSession(null)}>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => setAuth({ session: null, expired: false })}
+                >
                   Log out
                 </button>
               </>
@@ -39,6 +56,11 @@ export function App() {
           </nav>
         </div>
       </header>
+      {expired && (
+        <p className="shell notice" role="status">
+          Your session ended. Please log in again.
+        </p>
+      )}
       <Routes>
         <Route
           path="/login"
@@ -62,15 +84,7 @@ export function App() {
         />
         <Route
           path="/events"
-          element={
-            session ? (
-              <main id="main" className="shell">
-                <h1>Discover events</h1>
-              </main>
-            ) : (
-              <Navigate replace to="/login" />
-            )
-          }
+          element={session ? <Discover api={api} /> : <Navigate replace to="/login" />}
         />
         <Route
           path="/bookings"

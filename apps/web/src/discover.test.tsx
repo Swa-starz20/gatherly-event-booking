@@ -108,8 +108,7 @@ it("blocks sold-out, started and invalid quantities, handles a conflict and conf
   });
   open(fetch);
   expect(
-    (await screen.findByRole<HTMLButtonElement>("button", { name: "Sold out", exact: true }))
-      .disabled,
+    (await screen.findByRole<HTMLButtonElement>("button", { name: "Sold out" })).disabled,
   ).toBe(true);
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Event started" }).disabled).toBe(
     true,
