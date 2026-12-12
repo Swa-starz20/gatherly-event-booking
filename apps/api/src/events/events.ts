@@ -142,9 +142,27 @@ export function eventRoutes(db: PrismaClient, env: NodeJS.ProcessEnv) {
       const data = Object.fromEntries(
         Object.entries(input.data).filter(([, value]) => value !== undefined),
       ) as Prisma.EventUpdateInput;
-      if (input.data.startsAt) data.startsAt = new Date(input.data.startsAt);
-      const event = await db.event.update({ where: { id: req.params.id }, data });
-      return res.json({ event });
+      const { id } = req.params;
+      const result = await db.$transaction(async (tx) => {
+        const current = await lockEvent(tx, id);
+        if (!current) return { status: 404, code: "NOT_FOUND" } as const;
+        if (input.data.startsAt) {
+          const startsAt = new Date(input.data.startsAt);
+          if (startsAt <= new Date()) return { status: 400, code: "INVALID_INPUT" } as const;
+          if (startsAt.getTime() !== current.startsAt.getTime()) {
+            const confirmed = await tx.booking.findFirst({
+              where: { eventId: id, status: "CONFIRMED" },
+              select: { id: true },
+            });
+            if (confirmed) return { status: 409, code: "EVENT_HAS_CONFIRMED_BOOKINGS" } as const;
+          }
+          data.startsAt = startsAt;
+        }
+        const event = await tx.event.update({ where: { id }, data });
+        return { event };
+      });
+      if ("code" in result && result.code) return authError(res, result.status, result.code);
+      return res.json({ event: result.event });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
         return authError(res, 404, "NOT_FOUND");
@@ -157,11 +175,26 @@ export function eventRoutes(db: PrismaClient, env: NodeJS.ProcessEnv) {
   });
   router.delete("/:id", authenticate(env), requireRole("ADMIN"), async (req, res) => {
     try {
-      await db.event.delete({ where: { id: req.params.id } });
+      const { id } = req.params;
+      const result = await db.$transaction(async (tx) => {
+        const event = await lockEvent(tx, id);
+        if (!event) return { status: 404, code: "NOT_FOUND" } as const;
+        const booking = await tx.booking.findFirst({
+          where: { eventId: id },
+          select: { id: true },
+        });
+        if (booking) return { status: 409, code: "EVENT_HAS_BOOKINGS" } as const;
+        await tx.event.delete({ where: { id } });
+        return { status: 204 } as const;
+      });
+      if ("code" in result && result.code) return authError(res, result.status, result.code);
       return res.sendStatus(204);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
         return authError(res, 404, "NOT_FOUND");
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+        return authError(res, 409, "EVENT_HAS_BOOKINGS");
       }
       throw error;
     }
