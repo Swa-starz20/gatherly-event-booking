@@ -20,6 +20,6 @@ export function createApp(env = process.env) {
     if (error.type === "entity.too.large") return authError(res, 413, "PAYLOAD_TOO_LARGE");
     authError(res, 500, "INTERNAL_ERROR");
   };
-  app.use("/api/auth", handleAuthError);
+  app.use(["/api/auth", "/api/events"], handleAuthError);
   return app;
 }

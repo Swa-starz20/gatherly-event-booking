@@ -3,6 +3,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { authenticate, authError, requireRole } from "../auth/accounts.js";
 
+import { createBooking } from "../bookings/bookings.js";
+
 const code = z
   .string()
   .trim()
@@ -105,6 +107,7 @@ export function eventRoutes(db: PrismaClient, env: NodeJS.ProcessEnv) {
     });
     res.json({ events });
   });
+  router.post("/:id/book", authenticate(env), createBooking(db));
   router.put("/:id", authenticate(env), requireRole("ADMIN"), async (req, res) => {
     const input = updateEvent.safeParse(req.body);
     if (!input.success) return authError(res, 400, "INVALID_INPUT");
