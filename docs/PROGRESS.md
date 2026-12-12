@@ -5,16 +5,27 @@
 - Earlier commits retain the co-author addresses supplied in the assessment brief. GitHub associated the address with an unrelated account that did not contribute. Historical commits and original conversation files remain unchanged.
 - New AI-assisted commits use `Co-authored-by: OpenAI Codex <codex@example.invalid>` and `Co-authored-by: ChatGPT <chatgpt@example.invalid>` when applicable. No Incubyte approval of this substitution is claimed.
 
+## Booking and backend checkpoint
+
+- Implemented booking, private booking history, owner cancellation and administrator seat addition. Event deletion now rejects any booking history and rescheduling rejects a changed start time while confirmed bookings exist. [API contracts](REQUIREMENTS.md) detail frontend payloads and error codes.
+- RED → GREEN: creation `799b893` → `ce73797` (4 tests); history and cancellation `ae2b87a` → `35e5647` (4 tests), followed by TypeScript narrowing fix `36c1c1c`; seat addition `2fad713` → `931633e` (3 tests); event safeguards `293a360` → `48bf6ca` (8 targeted tests including existing event management tests).
+- Booking, cancellation, seat addition, edit and delete coordinate on the same PostgreSQL event row under the default Read Committed isolation. Each transaction takes that lock before checking mutable state or changing bookings. Cancellation reads the immutable booking association first and transitions status only after the event lock. Conditional updates enforce inventory and status bounds. Writes for the same event serialize. Transactions roll back on failure and the API does not automatically retry failed writes.
+- Seat additions reject started events and reserve capacity to restore confirmed quantities. The signed 32-bit quantity and unit price bounds guarantee the exact product fits PostgreSQL BIGINT. The API returns that total as a decimal string. The database enforces amount, cancellation state and restrictive foreign key constraints.
+- Additive migration `20261213000100_create_booking` applied to dedicated development (5434) and test (5433) databases. Both reported three migrations applied and no Prisma schema differences. No database reset was used. Prisma validation and generation passed.
+- Full regression passed with 39 tests across 11 files. ESLint, formatting, API/web type checks and production builds passed. Real database tests covered foreign key and overflow rollback, concurrent inventory changes, duplicate cancellation, event mutation races, check constraints and restrictive references.
+- Key files: `apps/api/src/bookings/bookings.ts` (creation and shared lock), `apps/api/src/bookings/history.ts` (history and cancellation), `apps/api/src/events/events.ts` (administrative safeguards and inventory) and `apps/api/prisma/schema.prisma` (persistence).
+- Next incomplete task: implement and verify the frontend flows against the existing backend contracts when assigned.
+
 ## Event management checkpoint
 
 - Added administrator-only event creation, update, and deletion. Authenticated customers and administrators can list upcoming events and search with name, venue, category, inclusive start-time bounds, and inclusive paise price bounds. Search combines filters with AND.
 - Event API request, response, and error contracts are in [REQUIREMENTS.md](REQUIREMENTS.md). IDs use UUIDs, event codes are trimmed and uppercased, timestamps require an explicit offset and persist in UTC, prices use integer paise, and database checks reject negative prices and seat counts.
-- Event search RED commits: `10319bd` (filters and listing), `02ae73d` (exact-time inclusive boundary), and `1b0c835` (empty price filter). Management RED: `fc6df45`. Their failures were observed before the corresponding implementation changes. The GREEN implementation is pending its commit in this checkpoint.
+- Event search RED commits: `10319bd` (filters and listing), `02ae73d` (exact-time inclusive boundary), and `1b0c835` (empty price filter). Management RED: `fc6df45`. Their failures were observed before the corresponding implementation changes. The event GREEN implementation is `90bfdc6`.
 - TDD chronology note: creation acceptance tests first failed before test execution because the event route module did not exist. The module was then implemented before a dedicated RED commit was recorded. No RED history was reconstructed. Creation persistence and validation tests now pass as part of the verified suite.
 - Migration `20261212000200_create_event` has been applied to both dedicated databases. `migrate deploy` reports no pending migrations for test (5433) or development (5434). Prisma schema validation and client generation pass.
 - Full regression passes: 23 tests across seven files. Lint, format check, type checks, API/web builds, dependency checks, and the real PostgreSQL nonnegative price/inventory constraint checks pass.
-- There is no Booking model yet. Preventing event deletion when booking history exists and restricting rescheduling with confirmed bookings remain pending the booking batch.
-- Exact next task after this checkpoint: implement booking creation and transactional inventory behavior, including booking-dependent event deletion/reschedule guards, with strict RED–GREEN TDD.
+- Booking-dependent safeguards were deferred at the event checkpoint and completed in the booking checkpoint above.
+- The next assigned task after the event checkpoint was booking and transactional inventory, now complete above.
 
 ## Hosted CI recovery
 
