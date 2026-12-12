@@ -1,5 +1,11 @@
 # Gatherly Progress
 
+## Hosted CI recovery
+
+- The workflow at `1b1cd99` ran account tests on a healthy but unmigrated PostgreSQL service. Prisma returned P2021 because `public.User` was missing. Connectivity and API health could pass without the user table.
+- Commit `62486aa` added `npm run db:migrate:deploy` before tests. The workflow now names both steps explicitly. Both inherit the same job-level `DATABASE_URL` for the isolated `gatherly_test` service, which has a PostgreSQL readiness check.
+- Reproduced the missing table failure on disposable PostgreSQL 16.6. Prisma validation and generation passed, the committed user migration applied, and all 11 tests across four files passed against that same database. The original test container was restarted with its volume intact. Lint, type checks, formatting, and both production builds passed.
+
 ## Authentication checkpoint
 
 - Customer registration and JWT login are implemented with strict input validation, normalized unique emails, bcrypt, and explicit public user fields. JWT authentication and role middleware are tested through a test-only Express harness.
