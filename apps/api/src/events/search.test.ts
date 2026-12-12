@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { afterAll, expect, it } from "vitest";
+import { vi } from "vitest";
 import { createApp } from "../app.js";
 
 const db = new PrismaClient();
@@ -33,8 +34,8 @@ async function seed(
   ids.push(event.id);
   return event;
 }
-const search = (query = "") =>
-  request(app).get(`/api/events/search${query}`).set("Authorization", `Bearer ${token}`);
+const search = (query = "", bearer = token) =>
+  request(app).get(`/api/events/search${query}`).set("Authorization", `Bearer ${bearer}`);
 afterAll(async () => {
   if (ids.length) await db.event.deleteMany({ where: { id: { in: ids } } });
   await db.$disconnect();
@@ -79,4 +80,26 @@ it("returns an empty collection for no match and rejects malformed or inverted f
   ])
     expect((await search(query)).status).toBe(400);
   expect((await request(app).get("/api/events")).status).toBe(401);
+});
+
+it("includes the exact from boundary while excluding events already started", async () => {
+  const boundary = new Date("2035-04-15T12:00:00.000Z");
+  vi.useFakeTimers();
+  vi.setSystemTime(boundary);
+  try {
+    const currentToken = jwt.sign({ role: "CUSTOMER" }, secret, {
+      subject: "search-user",
+      expiresIn: 3600,
+    });
+    const event = await seed("At boundary", "Hall", "Music", boundary.toISOString(), 500);
+    await seed("Just before", "Hall", "Music", new Date(boundary.getTime() - 1).toISOString(), 500);
+    const result = await search(
+      `?from=${encodeURIComponent(boundary.toISOString())}`,
+      currentToken,
+    );
+    expect(result.status).toBe(200);
+    expect(result.body.events.map((row: { id: string }) => row.id)).toEqual([event.id]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
