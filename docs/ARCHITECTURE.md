@@ -6,7 +6,7 @@
 - Supabase, Render, and Vercel are candidate deployment targets; select final hosting during release planning.
 - Store timestamps in UTC. Demonstration currency is INR, represented as integer paise.
 - Combined event search filters use AND semantics.
-- Administrator accounts require secure provisioning; public registration always creates customers.
+- Administrator accounts require explicit environment configuration for provisioning. Public registration always creates customers. PostgreSQL enforces email uniqueness, bcrypt hashes passwords, and JWT middleware verifies HS256 signatures and required claims. See [Authentication API](AUTH.md).
 - Preserve booking records and their historical prices. Reject event deletion when bookings exist.
 - General event updates cannot bypass inventory safeguards. Restrict rescheduling when confirmed bookings exist.
 - Inventory operations use atomic conditional updates and transactions. Development, test, and production use isolated databases and credentials.

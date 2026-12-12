@@ -1,4 +1,16 @@
-# Batch 1A Foundation Progress
+# Gatherly Progress
+
+## Authentication checkpoint
+
+- Customer registration and JWT login are implemented with strict input validation, normalized unique emails, bcrypt, and explicit public user fields. JWT authentication and role middleware are tested through a test-only Express harness.
+- Administrator provisioning uses explicit environment settings, preserves existing administrator credentials on repeat runs, and refuses customer promotion. See [Authentication API](AUTH.md).
+- Registration and login RED `616913d` (five route failures), GREEN `1b1cd99` (five passed). Access and provisioning RED `fc2563b` (four missing-behavior failures), GREEN `62486aa` (four passed).
+- The additive `20261212000100_create_user` migration applied to dedicated test and development databases. A separate PostgreSQL process occupied Windows port 5432, so Gatherly development now binds to loopback port 5434 and retains its volume. Test remains on port 5433, with the Vitest URL guard tightened to reject unexpected connection parameters. CI applies migrations before running tests.
+- Local verification passed: 11 tests across four files, ESLint, formatting, type checks, both builds, Prisma validation and client generation, and npm dependency-tree checks. Installed bcrypt 6.0.0 and jsonwebtoken 9.0.2 with matching TypeScript declarations. npm audit reported only the four previously documented Prisma toolchain findings.
+- JWT roles remain valid until token expiry. The authentication API adds no rate limiting in this batch.
+- Next incomplete task: implement event management and search when assigned, using the existing administrator authorization middleware and strict RED–GREEN TDD.
+
+## Batch 1A foundation
 
 ## Completed
 
@@ -25,7 +37,3 @@
 - Four high npm audit findings remain as described above; resolving them requires evaluating a Prisma 7 major upgrade.
 - No frontend business functionality or domain schema is included in this foundation.
 - Session preservation means the identified original file remains intact; final export is deferred until release.
-
-## Exact next task
-
-- Begin the explicitly assigned next feature batch: authentication, using strict RED-GREEN TDD and preserving the private repository. Do not start until that batch is assigned.
