@@ -42,17 +42,17 @@ export function bookingRoutes(db: PrismaClient, env: NodeJS.ProcessEnv) {
         if (!event) return { status: 404, code: "NOT_FOUND" } as const;
         const now = new Date();
         if (event.startsAt <= now) return { status: 409, code: "EVENT_STARTED" } as const;
-        const cancelled = await tx.booking.updateManyAndReturn({
+        const [cancelled] = await tx.booking.updateManyAndReturn({
           where: { id, userId, status: "CONFIRMED" },
           data: { status: "CANCELLED", cancelledAt: now },
         });
-        if (!cancelled.length) return { status: 409, code: "BOOKING_CANCELLED" } as const;
+        if (!cancelled) return { status: 409, code: "BOOKING_CANCELLED" } as const;
         const restored = await tx.event.updateMany({
           where: { id: event.id, availableSeats: { lte: maxInventory - booking.tickets } },
           data: { availableSeats: { increment: booking.tickets } },
         });
         if (!restored.count) throw new SeatLimitExceeded();
-        return { booking: cancelled[0] };
+        return { booking: cancelled };
       });
       if ("code" in result && result.code) return authError(res, result.status, result.code);
       res.json({ booking: bookingJson(result.booking) });
