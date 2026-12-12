@@ -8,8 +8,8 @@
 - Keep commits small and meaningful. Every AI-assisted commit includes applicable trailers:
 
   ```text
-  Co-authored-by: OpenAI Codex <AI@users.noreply.github.com>
-  Co-authored-by: ChatGPT <AI@users.noreply.github.com>
+  Co-authored-by: OpenAI Codex <codex@example.invalid>
+  Co-authored-by: ChatGPT <chatgpt@example.invalid>
   ```
 
   Include only tools that contributed, including relevant planning assistance. Codex owns all Git staging, commits, and pushes. Preserve genuine RED-GREEN-REFACTOR history; push each validated functional milestone and verify remote synchronization.

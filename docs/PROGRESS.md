@@ -1,5 +1,10 @@
 # Gatherly Progress
 
+## AI attribution correction
+
+- Earlier commits retain the co-author addresses supplied in the assessment brief. GitHub associated the address with an unrelated account that did not contribute. Historical commits and original conversation files remain unchanged.
+- New AI-assisted commits use `Co-authored-by: OpenAI Codex <codex@example.invalid>` and `Co-authored-by: ChatGPT <chatgpt@example.invalid>` when applicable. No Incubyte approval of this substitution is claimed.
+
 ## Event management checkpoint
 
 - Added administrator-only event creation, update, and deletion. Authenticated customers and administrators can list upcoming events and search with name, venue, category, inclusive start-time bounds, and inclusive paise price bounds. Search combines filters with AND.

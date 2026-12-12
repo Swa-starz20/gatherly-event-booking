@@ -15,6 +15,8 @@ Development and test PostgreSQL run as separate services, with separate database
 
 ## My AI Usage
 
-ChatGPT provided the assessment plan and project requirements in the user-provided brief. Codex is implementing the project foundation and maintaining this repository. Earlier assessment-related ChatGPT planning and this current technical conversation must both be preserved for submission. No human review is claimed here.
+ChatGPT provided the assessment plan and project requirements in the user-provided brief. Codex implemented the project foundation and authentication, event, and CI work. Earlier assessment-related ChatGPT planning and the technical conversation must both be preserved for submission. No human review is claimed here.
+
+Earlier commits used the AI co-author address supplied in the assessment instructions. GitHub unexpectedly associated that address with an unrelated real account that did not contribute to Gatherly. Subsequent AI-assisted commits use the non-resolving placeholder addresses recorded in `AGENTS.md` to identify AI assistance accurately. Existing commits were deliberately preserved to maintain authentic TDD evidence. The original co-author trailer structure and AI disclosure requirements remain intact. Incubyte approval of the substituted addresses has not been claimed.
 
 See [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [progress](docs/PROGRESS.md), and [AI preservation workflow](prompts/README.md).
