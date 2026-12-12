@@ -40,7 +40,8 @@ async function open(fetch: ReturnType<typeof vi.fn>) {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "indira@example.invalid" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-  fireEvent.click(await screen.findByRole("link", { name: "My Bookings" }));
+  await screen.findByRole("heading", { name: "Discover events" });
+  fireEvent.click(screen.getByRole("link", { name: "My Bookings" }));
 }
 
 function setup(rows: object[], cancellationStatus = 200) {

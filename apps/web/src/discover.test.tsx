@@ -140,7 +140,7 @@ it("clears an invalid session and redirects to login when the protected API reje
     );
   open(fetch);
   expect(await screen.findByText("Your session ended. Please log in again.")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Log in" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Log in" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "My Bookings" })).toBeNull();
 });
 

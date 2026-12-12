@@ -40,7 +40,6 @@ export function Auth({
         navigate("/login", { replace: true, state: { registered: true } });
       } else {
         onLogin(await request<Session>("/auth/login", { body: { email, password } }));
-        navigate("/events", { replace: true });
       }
     } catch (failure) {
       setError(errorMessage(failure));
@@ -51,7 +50,7 @@ export function Auth({
   }
 
   return (
-    <main id="main" className="shell auth-layout">
+    <main id="main" tabIndex={-1} className="shell auth-layout">
       <section className="auth-intro">
         <p className="eyebrow">Make plans worth keeping</p>
         <p className="auth-tagline">
