@@ -143,3 +143,21 @@ it("clears an invalid session and redirects to login when the protected API reje
   expect(screen.getByRole("heading", { name: "Log in" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "My Bookings" })).toBeNull();
 });
+
+it("keeps the booking error visible if refreshing removes an event that just started", async () => {
+  let started = false;
+  const fetch = vi.fn().mockImplementation((url) => {
+    if (url === "/api/auth/login") return login();
+    if (url === "/api/events/event-id/book") {
+      started = true;
+      return json({ error: { code: "EVENT_STARTED" } }, 409);
+    }
+    return json({ events: started ? [] : [event] });
+  });
+  open(fetch);
+  await screen.findByRole("heading", { name: event.name });
+  click("Select tickets for Paper Moon");
+  click("Confirm booking");
+  expect(await screen.findByText("No upcoming events")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("already started");
+});
