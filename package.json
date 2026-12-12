@@ -15,7 +15,7 @@
     "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "npm --workspace @gatherly/api run dev",
     "dev:web": "npm --workspace @gatherly/web run dev",
-    "test": "npm --workspace @gatherly/api test",
+    "test": "npm --workspace @gatherly/api test && npm --workspace @gatherly/web test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

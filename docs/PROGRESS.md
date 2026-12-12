@@ -5,6 +5,17 @@
 - Earlier commits retain the co-author addresses supplied in the assessment brief. GitHub associated the address with an unrelated account that did not contribute. Historical commits and original conversation files remain unchanged.
 - New AI-assisted commits use `Co-authored-by: OpenAI Codex <codex@example.invalid>` and `Co-authored-by: ChatGPT <chatgpt@example.invalid>` when applicable. No Incubyte approval of this substitution is claimed.
 
+## Customer frontend checkpoint
+
+- Added `/register`, `/login`, `/events`, and `/bookings`. Customers can filter real upcoming events, select tickets, book, see historical totals and cancel eligible bookings. Authentication keeps bearer tokens in memory and clears the session when a protected API call returns 401.
+- `apps/web/src/api.ts` defines the browser API contracts. `App.tsx` owns navigation and session state, `Discover.tsx` owns filtering and ticket selection, `Bookings.tsx` owns history and cancellation, and `styles.css` defines the customer visual foundation.
+- RED → GREEN: authentication `8394970` → `48d5d09`; discovery and booking `b6c81ef` → `9800958`; history and cancellation `f893230` → `ba52515`; conflict persistence after refresh `938c058` → `e854faf`. Router patch and navigation timing follow-up `7f7f0ae`.
+- Final `npm test` passed 39 API tests in 11 files and 10 frontend tests in three files. Lint, formatting, both type checks and both production builds passed. CI invokes the combined suite.
+- Existing Playwright browser tools verified real registration, login, filtered discovery, a two-ticket booking, history and cancellation against local Vite, Express and development PostgreSQL. Inventory went 18 → 16 → 18 and the booking became cancelled. Discovery and history fit a 390 px viewport without horizontal overflow. Keyboard skip focus and post-login navigation were also verified.
+- Added React Router DOM 7.18.7, React Testing Library 16.3.0, Testing Library DOM 10.4.1 and jsdom 27.2.0. Web tests share Vitest 4.1.12. The compatible router update cleared its reported advisories; the four existing Prisma toolchain findings remain.
+- Optional fictional event seed targets only the dedicated local development database. Verified rejection of the test database and an idempotent rerun in development. Reloading requires login again. Hosted CI and the full release browser suite were deferred.
+- Next task: implement and verify the administrator interface for event creation, editing, deletion and seat addition, reusing the customer visual foundation and real API.
+
 ## Booking and backend checkpoint
 
 - Implemented booking, private booking history, owner cancellation and administrator seat addition. Event deletion now rejects any booking history and rescheduling rejects a changed start time while confirmed bookings exist. [API contracts](REQUIREMENTS.md) detail frontend payloads and error codes.

@@ -35,7 +35,7 @@ jobs:
       - run: npm run db:generate
       - name: Apply migrations to the CI test database
         run: npm run db:migrate:deploy
-      - name: Run integration tests against the migrated database
+      - name: Run API integration and web component tests
         run: npm test
       - run: npm run typecheck
       - run: npm run lint
