@@ -42,13 +42,18 @@ it("registers a normalized customer and stores only a bcrypt hash", async () => 
 it("accepts only one concurrent registration for the same email", async () => {
   const data = account();
   const results = await Promise.all([register(data), register(data)]);
-  expect(results.map(({status}) => status).sort()).toEqual([201, 409]);
+  expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
   expect(await db.user.count({ where: { email: data.email } })).toBe(1);
 });
 
 it("rejects invalid input, overlong UTF-8 passwords, and injected roles", async () => {
   const data = account();
-  for (const overrides of [{email: "bad"}, {password: "short"}, {password: "é".repeat(37)}, {role: "ADMIN"}]) {
+  for (const overrides of [
+    { email: "bad" },
+    { password: "short" },
+    { password: "é".repeat(37) },
+    { role: "ADMIN" },
+  ]) {
     expect((await register({ ...data, ...overrides })).status).toBe(400);
   }
   expect(await db.user.count({ where: { email: data.email } })).toBe(0);
