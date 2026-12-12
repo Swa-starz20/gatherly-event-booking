@@ -13,13 +13,14 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
-  role         Role     @default(CUSTOMER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
 }
 
 model Event {
@@ -34,6 +35,30 @@ model Event {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  bookings Booking[]
+
   @@index([startsAt, id])
   @@index([category])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id              String        @id @default(uuid())
+  userId          String
+  eventId         String
+  tickets         Int
+  unitPricePaise  Int
+  totalPricePaise BigInt
+  bookedAt        DateTime      @default(now())
+  status          BookingStatus @default(CONFIRMED)
+  cancelledAt     DateTime?
+  user            User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt, id])
+  @@index([eventId, status])
 }
