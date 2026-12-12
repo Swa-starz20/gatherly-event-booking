@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import express, { type ErrorRequestHandler } from "express";
 import { accountRoutes, authConfig, authError } from "./auth/accounts.js";
+import { eventRoutes } from "./events/events.js";
 
 const db = new PrismaClient();
 
@@ -12,6 +13,7 @@ export function createApp(env = process.env) {
     response.status(200).json({ status: "ok" });
   });
   app.use("/api/auth", accountRoutes(db, settings));
+  app.use("/api/events", eventRoutes(db, env));
   const handleAuthError: ErrorRequestHandler = (error: { type?: string }, _req, res, next) => {
     if (res.headersSent) return next(error);
     if (error.type === "entity.parse.failed") return authError(res, 400, "INVALID_INPUT");

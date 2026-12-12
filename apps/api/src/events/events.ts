@@ -1,0 +1,140 @@
+import { Prisma, type PrismaClient } from "@prisma/client";
+import { Router } from "express";
+import { z } from "zod";
+import { authenticate, authError, requireRole } from "../auth/accounts.js";
+
+const code = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .transform((value) => value.toUpperCase());
+const text = (limit: number) => z.string().trim().min(1).max(limit);
+const timestamp = z
+  .string()
+  .datetime({ offset: true })
+  .refine((value) => Date.parse(value) > Date.now());
+const nonNegativeInt = z.number().int().min(0).max(2_147_483_647);
+const queryFilters = z
+  .strictObject({
+    name: z.string().trim().min(1).max(160).optional(),
+    venue: z.string().trim().min(1).max(160).optional(),
+    category: z.string().trim().min(1).max(80).optional(),
+    from: z.string().datetime({ offset: true }).optional(),
+    to: z.string().datetime({ offset: true }).optional(),
+    minPricePaise: z.string().regex(/^\d+$/).transform(Number).pipe(nonNegativeInt).optional(),
+    maxPricePaise: z.string().regex(/^\d+$/).transform(Number).pipe(nonNegativeInt).optional(),
+  })
+  .refine((query) => !query.from || !query.to || Date.parse(query.from) <= Date.parse(query.to))
+  .refine(
+    (query) =>
+      query.minPricePaise === undefined ||
+      query.maxPricePaise === undefined ||
+      query.minPricePaise <= query.maxPricePaise,
+  );
+const createEvent = z.strictObject({
+  eventCode: code,
+  name: text(160),
+  venue: text(160),
+  category: text(80),
+  startsAt: timestamp,
+  pricePaise: nonNegativeInt,
+  availableSeats: nonNegativeInt,
+});
+const updateEvent = z
+  .strictObject({
+    eventCode: code.optional(),
+    name: text(160).optional(),
+    venue: text(160).optional(),
+    category: text(80).optional(),
+    startsAt: timestamp.optional(),
+    pricePaise: nonNegativeInt.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+export function eventRoutes(db: PrismaClient, env: NodeJS.ProcessEnv) {
+  const router = Router();
+  router.post("/", authenticate(env), requireRole("ADMIN"), async (req, res) => {
+    const input = createEvent.safeParse(req.body);
+    if (!input.success) return authError(res, 400, "INVALID_INPUT");
+    try {
+      const event = await db.event.create({
+        data: { ...input.data, startsAt: new Date(input.data.startsAt) },
+      });
+      return res.status(201).json({ event });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return authError(res, 409, "EVENT_CODE_IN_USE");
+      }
+      throw error;
+    }
+  });
+  router.get("/", authenticate(env), async (_req, res) => {
+    const events = await db.event.findMany({
+      where: { startsAt: { gt: new Date() } },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    });
+    res.json({ events });
+  });
+  router.get("/search", authenticate(env), async (req, res) => {
+    const parsed = queryFilters.safeParse(req.query);
+    if (!parsed.success) return authError(res, 400, "INVALID_INPUT");
+    const query = parsed.data;
+    const now = new Date();
+    const startsAt = query.from
+      ? {
+          gte: new Date(Math.max(now.getTime(), Date.parse(query.from))),
+          ...(query.to ? { lte: new Date(query.to) } : {}),
+        }
+      : { gt: now, ...(query.to ? { lte: new Date(query.to) } : {}) };
+    const events = await db.event.findMany({
+      where: {
+        startsAt,
+        ...(query.name ? { name: { contains: query.name, mode: "insensitive" } } : {}),
+        ...(query.venue ? { venue: { contains: query.venue, mode: "insensitive" } } : {}),
+        ...(query.category ? { category: { equals: query.category, mode: "insensitive" } } : {}),
+        ...(query.minPricePaise !== undefined || query.maxPricePaise !== undefined
+          ? {
+              pricePaise: {
+                ...(query.minPricePaise !== undefined ? { gte: query.minPricePaise } : {}),
+                ...(query.maxPricePaise !== undefined ? { lte: query.maxPricePaise } : {}),
+              },
+            }
+          : {}),
+      },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    });
+    res.json({ events });
+  });
+  router.put("/:id", authenticate(env), requireRole("ADMIN"), async (req, res) => {
+    const input = updateEvent.safeParse(req.body);
+    if (!input.success) return authError(res, 400, "INVALID_INPUT");
+    try {
+      const data = Object.fromEntries(
+        Object.entries(input.data).filter(([, value]) => value !== undefined),
+      ) as Prisma.EventUpdateInput;
+      if (input.data.startsAt) data.startsAt = new Date(input.data.startsAt);
+      const event = await db.event.update({ where: { id: req.params.id }, data });
+      return res.json({ event });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        return authError(res, 404, "NOT_FOUND");
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return authError(res, 409, "EVENT_CODE_IN_USE");
+      }
+      throw error;
+    }
+  });
+  router.delete("/:id", authenticate(env), requireRole("ADMIN"), async (req, res) => {
+    try {
+      await db.event.delete({ where: { id: req.params.id } });
+      return res.sendStatus(204);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+        return authError(res, 404, "NOT_FOUND");
+      }
+      throw error;
+    }
+  });
+  return router;
+}

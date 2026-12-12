@@ -1,5 +1,16 @@
 # Gatherly Progress
 
+## Event management checkpoint
+
+- Added administrator-only event creation, update, and deletion. Authenticated customers and administrators can list upcoming events and search with name, venue, category, inclusive start-time bounds, and inclusive paise price bounds. Search combines filters with AND.
+- Event API request, response, and error contracts are in [REQUIREMENTS.md](REQUIREMENTS.md). IDs use UUIDs, event codes are trimmed and uppercased, timestamps require an explicit offset and persist in UTC, prices use integer paise, and database checks reject negative prices and seat counts.
+- Event search RED commits: `10319bd` (filters and listing), `02ae73d` (exact-time inclusive boundary), and `1b0c835` (empty price filter). Management RED: `fc6df45`. Their failures were observed before the corresponding implementation changes. The GREEN implementation is pending its commit in this checkpoint.
+- TDD chronology note: creation acceptance tests first failed before test execution because the event route module did not exist. The module was then implemented before a dedicated RED commit was recorded. No RED history was reconstructed. Creation persistence and validation tests now pass as part of the verified suite.
+- Migration `20261212000200_create_event` has been applied to both dedicated databases. `migrate deploy` reports no pending migrations for test (5433) or development (5434). Prisma schema validation and client generation pass.
+- Full regression passes: 23 tests across seven files. Lint, format check, type checks, API/web builds, dependency checks, and the real PostgreSQL nonnegative price/inventory constraint checks pass.
+- There is no Booking model yet. Preventing event deletion when booking history exists and restricting rescheduling with confirmed bookings remain pending the booking batch.
+- Exact next task after this checkpoint: implement booking creation and transactional inventory behavior, including booking-dependent event deletion/reschedule guards, with strict RED–GREEN TDD.
+
 ## Hosted CI recovery
 
 - The workflow at `1b1cd99` ran account tests on a healthy but unmigrated PostgreSQL service. Prisma returned P2021 because `public.User` was missing. Connectivity and API health could pass without the user table.
