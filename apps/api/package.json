@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "admin:provision": "node --env-file-if-exists=../../.env --import tsx src/auth/provision-admin.ts",
     "db:generate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js generate --schema prisma/schema.prisma",
     "db:validate": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js validate --schema prisma/schema.prisma",
     "db:migrate:dev": "node --env-file-if-exists=../../.env ../../node_modules/prisma/build/index.js migrate dev --schema prisma/schema.prisma",

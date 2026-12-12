@@ -14,7 +14,9 @@ if (
   !["localhost", "127.0.0.1"].includes(testDatabase.hostname) ||
   testDatabase.port !== "5433" ||
   testDatabase.pathname !== "/gatherly_test" ||
-  testDatabase.username !== "gatherly_test"
+  testDatabase.username !== "gatherly_test" ||
+  !["", "?schema=public"].includes(testDatabase.search) ||
+  testDatabase.hash !== ""
 ) {
   throw new Error(
     "Refusing to run tests unless DATABASE_URL targets the local gatherly_test database.",
