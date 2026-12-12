@@ -57,6 +57,7 @@ function EventCard({
   select,
   refresh,
   confirm,
+  reportError,
 }: {
   event: Event;
   api: CustomerApi;
@@ -65,9 +66,10 @@ function EventCard({
   select: () => void;
   refresh: () => void;
   confirm: (booking: Booking) => void;
+  reportError: (message: string) => void;
 }) {
   const [quantity, setQuantity] = useState("1");
-  const [error, setError] = useState("");
+
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const started = Date.parse(event.startsAt) <= now;
@@ -84,7 +86,7 @@ function EventCard({
     if (pending.current || !valid || Date.parse(event.startsAt) <= Date.now()) return;
     pending.current = true;
     setBusy(true);
-    setError("");
+    reportError("");
     try {
       const result = await api<{ booking: Booking }>(
         `/events/${encodeURIComponent(event.id)}/book`,
@@ -94,7 +96,7 @@ function EventCard({
       setQuantity("1");
       refresh();
     } catch (failure) {
-      setError(errorMessage(failure));
+      reportError(errorMessage(failure));
       if (failure instanceof ApiError && [404, 409].includes(failure.status)) refresh();
     } finally {
       pending.current = false;
@@ -125,7 +127,11 @@ function EventCard({
           aria-expanded={selected}
           aria-controls={selected ? `tickets-${event.id}` : undefined}
           aria-label={
-            started ? "Event started" : soldOut ? "Sold out" : `Select tickets for ${event.name}`
+            started
+              ? "Event started"
+              : soldOut
+                ? "Sold out"
+                : `${selected ? "Hide ticket selection" : "Select tickets"} for ${event.name}`
           }
           onClick={select}
         >
@@ -169,11 +175,6 @@ function EventCard({
             </button>
           </form>
         )}
-        {error && (
-          <p role="alert" className="notice error">
-            {error}
-          </p>
-        )}
       </div>
     </article>
   );
@@ -182,6 +183,7 @@ function EventCard({
 export function Discover({ api }: { api: CustomerApi }) {
   const [path, setPath] = useState("/events");
   const [filterError, setFilterError] = useState("");
+  const [bookingError, setBookingError] = useState("");
   const [selected, setSelected] = useState<string>();
   const [confirmation, setConfirmation] = useState<Booking>();
   const { data, loading, error, refresh } = useCustomerQuery<{ events: Event[] }>(api, path);
@@ -200,7 +202,7 @@ export function Discover({ api }: { api: CustomerApi }) {
   }
 
   return (
-    <main id="main" className="shell page">
+    <main id="main" tabIndex={-1} className="shell page">
       <section className="discovery-hero">
         <div>
           <p className="eyebrow">The Gatherly edit</p>
@@ -249,6 +251,11 @@ export function Discover({ api }: { api: CustomerApi }) {
           </div>
         </form>
       </section>
+      {bookingError && (
+        <p role="alert" className="notice error">
+          {bookingError}
+        </p>
+      )}
       {confirmation && (
         <div className="notice success" role="status">
           <strong>Booking confirmed</strong>
@@ -297,6 +304,7 @@ export function Discover({ api }: { api: CustomerApi }) {
               refresh={refresh}
               selected={selected === event.id}
               select={() => setSelected(selected === event.id ? undefined : event.id)}
+              reportError={setBookingError}
               confirm={(booking) => {
                 setConfirmation(booking);
                 setSelected(undefined);
