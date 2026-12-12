@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    services:
+      postgres-test:
+        image: postgres:16.6
+        env:
+          POSTGRES_DB: gatherly_test
+          POSTGRES_USER: gatherly_test
+          POSTGRES_PASSWORD: test_only_local
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U gatherly_test -d gatherly_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://gatherly_test:test_only_local@localhost:5433/gatherly_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:validate
+      - run: npm run db:generate
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build

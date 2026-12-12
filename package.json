@@ -1,0 +1,47 @@
+{
+  "name": "gatherly",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11 <12"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm --workspace @gatherly/api run dev",
+    "dev:web": "npm --workspace @gatherly/web run dev",
+    "test": "npm --workspace @gatherly/api test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm --workspace @gatherly/api run typecheck && npm --workspace @gatherly/web run typecheck",
+    "build": "npm --workspace @gatherly/api run build && npm --workspace @gatherly/web run build",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:generate": "npm --workspace @gatherly/api run db:generate",
+    "db:validate": "npm --workspace @gatherly/api run db:validate",
+    "db:migrate:dev": "npm --workspace @gatherly/api run db:migrate:dev",
+    "db:migrate:deploy": "npm --workspace @gatherly/api run db:migrate:deploy"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@types/node": "24.10.1",
+    "concurrently": "9.2.5",
+    "eslint": "9.39.1",
+    "eslint-config-prettier": "10.1.8",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.0": true,
+    "prisma@6.19.0": true,
+    "@prisma/engines": true,
+    "esbuild": true
+  }
+}
