@@ -3,7 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { authenticate, authError, requireRole } from "../auth/accounts.js";
 
-import { createBooking } from "../bookings/bookings.js";
+import { createBooking, lockEvent, maxInventory, positiveQuantity } from "../bookings/bookings.js";
 
 const code = z
   .string()
@@ -43,6 +43,7 @@ const createEvent = z.strictObject({
   pricePaise: nonNegativeInt,
   availableSeats: nonNegativeInt,
 });
+const seatAddition = z.strictObject({ seats: positiveQuantity });
 const updateEvent = z
   .strictObject({
     eventCode: code.optional(),
@@ -108,6 +109,32 @@ export function eventRoutes(db: PrismaClient, env: NodeJS.ProcessEnv) {
     res.json({ events });
   });
   router.post("/:id/book", authenticate(env), createBooking(db));
+  router.post("/:id/add-seats", authenticate(env), requireRole("ADMIN"), async (req, res) => {
+    const input = seatAddition.safeParse(req.body);
+    if (!input.success) return authError(res, 400, "INVALID_INPUT");
+    const { id } = req.params;
+    const { seats } = input.data;
+    const result = await db.$transaction(async (tx) => {
+      const event = await lockEvent(tx, id);
+      if (!event) return { status: 404, code: "NOT_FOUND" } as const;
+      const now = new Date();
+      if (event.startsAt <= now) return { status: 409, code: "EVENT_STARTED" } as const;
+      const [{ reserved } = { reserved: 0n }] = await tx.$queryRaw<{ reserved: bigint }[]>`
+        SELECT COALESCE(SUM("tickets"), 0) AS "reserved" FROM "Booking"
+        WHERE "eventId" = ${id} AND "status" = 'CONFIRMED'
+      `;
+      const remaining = BigInt(maxInventory - seats) - reserved;
+      if (remaining < 0n) return { status: 409, code: "SEAT_LIMIT_EXCEEDED" } as const;
+      const [updated] = await tx.event.updateManyAndReturn({
+        where: { id, startsAt: { gt: now }, availableSeats: { lte: Number(remaining) } },
+        data: { availableSeats: { increment: seats } },
+      });
+      if (!updated) return { status: 409, code: "SEAT_LIMIT_EXCEEDED" } as const;
+      return { event: updated };
+    });
+    if ("code" in result && result.code) return authError(res, result.status, result.code);
+    res.json({ event: result.event });
+  });
   router.put("/:id", authenticate(env), requireRole("ADMIN"), async (req, res) => {
     const input = updateEvent.safeParse(req.body);
     if (!input.success) return authError(res, 400, "INVALID_INPUT");
