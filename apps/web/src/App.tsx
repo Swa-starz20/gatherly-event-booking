@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { apiClient, type Session } from "./api.js";
 import { Auth } from "./Auth.js";
+import { Bookings } from "./Bookings.js";
 import { Discover } from "./Discover.js";
 
 export function App() {
@@ -88,15 +89,7 @@ export function App() {
         />
         <Route
           path="/bookings"
-          element={
-            session ? (
-              <main id="main" className="shell">
-                <h1>My Bookings</h1>
-              </main>
-            ) : (
-              <Navigate replace to="/login" />
-            )
-          }
+          element={session ? <Bookings api={api} /> : <Navigate replace to="/login" />}
         />
         <Route path="*" element={<Navigate replace to={session ? "/events" : "/login"} />} />
       </Routes>
