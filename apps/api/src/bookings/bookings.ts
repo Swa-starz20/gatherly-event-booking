@@ -13,7 +13,7 @@ export async function lockEvent(tx: Prisma.TransactionClient, id: string) {
   return event;
 }
 
-function bookingJson<T extends Booking>(booking: T) {
+export function bookingJson<T extends Booking>(booking: T) {
   return { ...booking, totalPricePaise: booking.totalPricePaise.toString() };
 }
 
