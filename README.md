@@ -25,7 +25,7 @@ Use **Node.js 24**, **npm 11**, and **Docker with Compose v2**. Verification use
    npm run db:migrate:deploy
    ```
 
-   The clean-install check remains open. Two isolated attempts stalled before lifecycle scripts. The existing installation passed dependency-tree verification, tests and both builds.
+   Two isolated Windows clean-install attempts stalled before lifecycle scripts. The working installation passed checks locally, and the Linux GitHub Actions job completed a fresh `npm ci`.
 
 3. Optionally seed fictional events. Existing fixtures and their inventory are preserved on reruns:
 
@@ -65,7 +65,7 @@ The API test runner rejects database URLs outside the configured local test data
 
 ## Known limitations
 
-The management list contains upcoming events. Bearer sessions require reauthentication after reload and issued tokens expire on the server. The local clean-install and production-pruning attempts remain unverified. [Hosted CI passed](https://github.com/Swa-starz20/gatherly-event-booking/actions/runs/49108592892) at improvement commit `a26a49e`. Four high npm findings remain in Prisma's CLI/config dependency chain. No live deployment is documented.
+The management list contains upcoming events. Bearer sessions require reauthentication after reload and issued tokens expire on the server. Local Windows clean installation and production pruning remain unverified. [Hosted CI passed](https://github.com/Swa-starz20/gatherly-event-booking/actions/runs/49108938252) at validated application release `98a624b`, including a clean Linux install and migrations. Four high npm findings remain in Prisma's CLI/config dependency chain. No live deployment is documented.
 
 ## My AI Usage
 
