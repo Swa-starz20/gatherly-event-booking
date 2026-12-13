@@ -5,6 +5,13 @@
 - Earlier commits retain the co-author addresses supplied in the assessment brief. GitHub associated the address with an unrelated account that did not contribute. Historical commits and original conversation files remain unchanged.
 - New AI-assisted commits use `Co-authored-by: OpenAI Codex <codex@example.invalid>` and `Co-authored-by: ChatGPT <chatgpt@example.invalid>` when applicable. No Incubyte approval of this substitution is claimed.
 
+## Developer-led product quality sprint
+
+- The developer reviewed the previous running release and withheld acceptance pending product improvements. Discovery now prioritizes search and events, advanced filters use a disclosure with an applied count, and booking hands focus from quantity to confirmation.
+- RED `aa0763b` → GREEN `a7771e3`. Visual refinements `a26a49e` and `a25fc3d`. Final local regression passed 42 API and 15 frontend tests, lint, formatting, type checks and both builds.
+- Real browser verification covered the new filter and booking behaviors, restored inventory after cancellation, representative admin operations and mobile layouts. See [before and after screenshots and limitations](QUALITY_REVIEW.md).
+- Next action: developer acceptance review, completion of AI evidence and submission through the approved assessor channel. The previous prepared release bundle for `b6a254d` is superseded.
+
 ## Batch 4A release verification
 
 - Added an exact production HTTPS browser origin policy, a 16 KiB JSON limit, stable API error bodies, and a bounded production throttle for login and registration. Verified HTTP preflight and origin rejection, JWT validation and failure to start with invalid authentication settings, protected routes, administrator authorization, and request limits. Security RED `6eb4ab9` recorded three intended failures and GREEN `f9bacf1` passed the targeted security and authentication tests.

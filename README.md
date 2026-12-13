@@ -51,25 +51,25 @@ npm run typecheck
 npm run build
 ```
 
-The API test runner rejects database URLs outside the configured local test database. On December 13, 2026, Batch 4A recorded **42 API tests and 13 frontend tests passing**, along with lint, formatting, type checks and both builds. The [test report](docs/TEST_REPORT.md) distinguishes that run from prior browser checks and this submission's screenshot capture.
+The API test runner rejects database URLs outside the configured local test database. On December 13, 2026, the product quality sprint passed **42 API tests and 15 frontend tests**, lint, formatting, type checks and both builds. The [test report](docs/TEST_REPORT.md) records the real browser checks and the [quality review](docs/QUALITY_REVIEW.md) compares screenshots.
 
 ## Application screenshots
 
 ![Gatherly desktop event discovery with filters and fictional upcoming events](docs/screenshots/02-discovery.png)
 
-| Customer                                                                                                                                                                         | Administrator                                         |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| [Sign in](docs/screenshots/01-login.png)                                                                                                                                         | [Manage events](docs/screenshots/07-admin-events.png) |
-| [Discovery](docs/screenshots/02-discovery.png) · [Filter results](docs/screenshots/03-filtering.png)                                                                             | [Create event](docs/screenshots/08-admin-create.png)  |
-| [Booking confirmation](docs/screenshots/04-booking-confirmation.png) · [My Bookings](docs/screenshots/05-my-bookings.png) · [Mobile](docs/screenshots/06-my-bookings-mobile.png) | [Add seats](docs/screenshots/09-admin-add-seats.png)  |
+| Customer                                                                                                                                                                                                                                                 | Administrator                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Sign in](docs/screenshots/01-login.png)                                                                                                                                                                                                                 | [Manage events](docs/screenshots/07-admin-events.png)                                                       |
+| [Discovery](docs/screenshots/02-discovery.png) · [Filter results](docs/screenshots/03-filtering.png)                                                                                                                                                     | [Create event](docs/screenshots/08-admin-create.png)                                                        |
+| [Booking confirmation](docs/screenshots/04-booking-confirmation.png) · [My Bookings](docs/screenshots/05-my-bookings.png) · [Mobile bookings](docs/screenshots/06-my-bookings-mobile.png) · [Mobile discovery](docs/screenshots/10-discovery-mobile.png) | [Add seats](docs/screenshots/09-admin-add-seats.png) · [Mobile admin](docs/screenshots/11-admin-mobile.png) |
 
 ## Known limitations
 
-The management list contains upcoming events. Bearer sessions require reauthentication after reload and issued tokens expire on the server. Clean installation, production pruning and hosted GitHub Actions remain unverified. Four high npm findings remain in Prisma's CLI/config dependency chain. No live deployment is documented.
+The management list contains upcoming events. Bearer sessions require reauthentication after reload and issued tokens expire on the server. The local clean-install and production-pruning attempts remain unverified. [Hosted CI passed](https://github.com/Swa-starz20/gatherly-event-booking/actions/runs/49108592892) at improvement commit `a26a49e`. Four high npm findings remain in Prisma's CLI/config dependency chain. No live deployment is documented.
 
 ## My AI Usage
 
-OpenAI Codex assisted with implementation, tests, debugging, browser verification and Git operations. ChatGPT assisted with interpreting requirements, architecture guidance, developing prompts, review and test planning. The developer directed scope and decisions, reviewed checkpoints, and independently verified or supervised parts of the work such as Git and Docker readiness. This does not imply a complete manual review of the code.
+OpenAI Codex assisted with implementation, tests, debugging, browser verification and Git operations. ChatGPT assisted with interpreting requirements, architecture guidance, developing prompts, review and test planning. The developer directed scope and decisions, reviewed checkpoints, and independently verified or supervised parts of the work such as Git and Docker readiness. The developer also reviewed the running baseline, withheld acceptance, and directed the product quality sprint. Codex assisted with the discovery layout, filter and focus changes. Acceptance of the improved version is pending.
 
 AI helped draft changes and surface edge cases. Observed test failures, passing tests, local PostgreSQL checks and browser walkthroughs were used to validate behavior. AI suggestions still required correction. The event creation cycle is a documented deviation: the first test run failed on a missing module before the assertions ran, and implementation began before a dedicated RED commit was recorded. That sequence was preserved. The administrator RED was observed before implementation, and its fixture setup was corrected during GREEN. See [progress and commit evidence](docs/PROGRESS.md).
 

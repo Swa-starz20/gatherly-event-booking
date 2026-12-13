@@ -1,11 +1,11 @@
 # Gatherly verification report
 
-Date: December 13, 2026 (IST). Validated security checkpoint: `1b3fd83`. Environment: Node.js 24.24.0, npm 11.21.3, PostgreSQL 16 in Docker Compose.
+Date: December 13, 2026 (IST). Sprint implementation checkpoint: `a25fc3d`. Earlier security checkpoint: `1b3fd83`. Environment: Node.js 24.24.0, npm 11.21.3, PostgreSQL 16 in Docker Compose.
 
 | Check                       | Command or method                                                                                                      | Observed result                                                                                                          |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| API and frontend regression | `npm test`                                                                                                             | 42 API tests in 12 files and 13 frontend tests in 4 files passed. 55 total.                                              |
-| Code quality and build      | `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build`                                           | Passed at Batch 4A, including both production builds.                                                                    |
+| API and frontend regression | `npm test`                                                                                                             | 42 API tests in 12 files and 15 frontend tests in 4 files passed. 57 total.                                              |
+| Code quality and build      | `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build`                                           | Passed in the product quality sprint, including both production builds.                                                  |
 | Prisma                      | `npm run db:validate`, `npm run db:generate`, Prisma `migrate deploy`, `migrate status` and `migrate diff --exit-code` | All three migrations deployed to a fresh isolated test schema. Development and test schemas showed no drift.             |
 | Dependencies                | `npm ls --all --json`, `npm audit --json --fetch-retries=1`                                                            | Installed tree had no problems. Four high findings in the Prisma CLI/config dependency chain, with no critical findings. |
 | Clean install               | Isolated `npm ci` and cache-preferred retry                                                                            | Both stalled before lifecycle scripts and were stopped. Clean install and production pruning remain unverified.          |
@@ -18,4 +18,6 @@ Real PostgreSQL integration tests cover concurrent booking and cancellation, rol
 - **Administrator checkpoint** `52e6333` verified creation, editing, seat addition, duplicate codes, customer route rejection, customer booking, blocked deletion and rescheduling, deletion of an unbooked event, and cancellation restoring inventory. Desktop and mobile were checked.
 - **Submission batch** captured the customer and administrator screens listed in the README from the running local app with fictional data. This was a screenshot walkthrough, with no new full regression, coverage measurement or comprehensive browser suite.
 
-Hosted GitHub Actions was unverified. The authorized connector returned HTTP 404 for the pushed security checkpoint. No hosted deployment was verified. Original RED and GREEN references are recorded in [PROGRESS.md](PROGRESS.md).
+**Product quality sprint:** the local browser verified the new filter disclosure, combined filters, empty results, reset, both focus transitions, booking and cancellation, and representative administrator CRUD and duplicate-code recovery. See [before and after evidence](QUALITY_REVIEW.md). No backend or migration changes were made in this sprint.
+
+[Hosted GitHub Actions](https://github.com/Swa-starz20/gatherly-event-booking/actions/runs/49108592892) passed at `a26a49e`. The follow-up CSS width correction passed a fresh local build and browser walkthrough. No hosted deployment was verified. Original RED and GREEN references are recorded in [PROGRESS.md](PROGRESS.md).
