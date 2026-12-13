@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, errorMessage, type Booking, type CustomerApi, type Event } from "./api.js";
 import { maxQuantity, money, useClock, useCustomerQuery, when } from "./customer.js";
@@ -72,6 +72,10 @@ function EventCard({
 
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const quantityInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (selected) quantityInput.current?.focus();
+  }, [selected]);
   const started = Date.parse(event.startsAt) <= now;
   const soldOut = event.availableSeats === 0;
   const tickets = Number(quantity);
@@ -150,6 +154,7 @@ function EventCard({
               Ticket quantity
               <input
                 type="number"
+                ref={quantityInput}
                 min={1}
                 max={event.availableSeats}
                 step={1}
@@ -162,6 +167,9 @@ function EventCard({
             {!valid && !soldOut && (
               <p className="muted">Choose from 1 to {event.availableSeats} tickets.</p>
             )}
+            <p className="total-line">
+              <span>{valid ? `${tickets} × ${money(event.pricePaise)}` : "Ticket total"}</span>
+            </p>
             <p className="total-line">
               <span>Estimated total</span>
               <strong>{valid ? money(BigInt(event.pricePaise) * BigInt(tickets)) : "—"}</strong>
@@ -186,9 +194,15 @@ export function Discover({ api }: { api: CustomerApi }) {
   const [bookingError, setBookingError] = useState("");
   const [selected, setSelected] = useState<string>();
   const [confirmation, setConfirmation] = useState<Booking>();
+  const confirmationRegion = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (confirmation) confirmationRegion.current?.focus();
+  }, [confirmation]);
   const { data, loading, error, refresh } = useCustomerQuery<{ events: Event[] }>(api, path);
   const now = useClock();
   const events = data?.events;
+  const active = new URLSearchParams(path.split("?")[1]);
+  const activeAdvanced = active.size - Number(active.has("name"));
 
   function apply(action: FormEvent<HTMLFormElement>) {
     action.preventDefault();
@@ -205,9 +219,9 @@ export function Discover({ api }: { api: CustomerApi }) {
     <main id="main" tabIndex={-1} className="shell page">
       <section className="discovery-hero">
         <div>
-          <p className="eyebrow">The Gatherly edit</p>
+          <p className="eyebrow">Upcoming experiences</p>
           <h1>Discover events</h1>
-          <p>Gather experiences, not just tickets.</p>
+          <p>Find events by name, venue or category.</p>
         </div>
         <div className="hero-art" aria-hidden="true">
           <span>✦</span>
@@ -222,26 +236,11 @@ export function Discover({ api }: { api: CustomerApi }) {
             setSelected(undefined);
           }}
         >
-          <div className="filter-grid">
-            {filters.map(([key, label, type, limit]) => (
-              <label key={key} className={key === "name" ? "name-filter" : undefined}>
-                {label}
-                <input
-                  name={key}
-                  type={type}
-                  maxLength={limit}
-                  inputMode={key.endsWith("PricePaise") ? "decimal" : undefined}
-                  placeholder={key === "name" ? "Search by event name" : undefined}
-                />
-              </label>
-            ))}
-          </div>
-          {filterError && (
-            <p role="alert" className="notice error">
-              {filterError}
-            </p>
-          )}
-          <div className="actions">
+          <div className="search-row">
+            <label>
+              Event name
+              <input name="name" type="search" maxLength={160} placeholder="Search by event name" />
+            </label>
             <button className="primary" type="submit">
               Apply filters
             </button>
@@ -249,6 +248,29 @@ export function Discover({ api }: { api: CustomerApi }) {
               Clear filters
             </button>
           </div>
+          <details className="advanced-filters">
+            <summary>
+              {activeAdvanced > 0 ? `More filters (${activeAdvanced})` : "More filters"}
+            </summary>
+            <div className="filter-grid">
+              {filters.slice(1).map(([key, label, type, limit]) => (
+                <label key={key}>
+                  {label}
+                  <input
+                    name={key}
+                    type={type}
+                    maxLength={limit}
+                    inputMode={key.endsWith("PricePaise") ? "decimal" : undefined}
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+          {filterError && (
+            <p role="alert" className="notice error">
+              {filterError}
+            </p>
+          )}
         </form>
       </section>
       {bookingError && (
@@ -257,7 +279,12 @@ export function Discover({ api }: { api: CustomerApi }) {
         </p>
       )}
       {confirmation && (
-        <div className="notice success" role="status">
+        <div
+          className="notice success booking-confirmation"
+          role="status"
+          ref={confirmationRegion}
+          tabIndex={-1}
+        >
           <strong>Booking confirmed</strong>
           <p>
             {confirmation.tickets} tickets · {money(confirmation.totalPricePaise)} · Reference{" "}
