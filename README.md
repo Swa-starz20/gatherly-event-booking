@@ -1,23 +1,78 @@
 # Gatherly
 
-Event ticket booking system for Incubyte's Software Craftsperson Apprentice assessment.
+Gatherly is an event discovery and ticket booking application for the Incubyte Software Craftsperson Apprentice assessment.
 
-## Getting started
+- **Customers** register, sign in, discover upcoming events, filter by name, venue, category, date and price, book tickets, and cancel eligible bookings.
+- **Administrators** create and edit upcoming events, add seats, and delete events without booking history. Confirmed bookings prevent rescheduling. Public registration creates customers.
 
-Requirements: Node.js 24, npm 11, and Docker Compose.
+## Stack and architecture
 
-1. Copy `.env.example` to `.env` and `.env.test.example` to `.env.test`. Set an independently generated `JWT_SECRET` in the ignored `.env` file.
-2. Run `npm ci`, `npm run db:up`, `npm run db:generate`, and `npm run db:migrate:deploy` for local development.
-3. Optionally run `node --env-file=.env apps/api/scripts/seed-demo.mjs` from the root to add three fictional events to a fresh development database. Reruns preserve existing fixture dates, inventory and bookings.
-4. Run `npm run dev` and open `http://localhost:5173`. Vite proxies `/api` to `http://127.0.0.1:3000`. Set the public `VITE_API_BASE_URL` (including `/api`) before building if you need a different proxy or an API origin configured for browser access.
-5. Apply migrations to the isolated test database with `node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma`. Use a shell without a preset `DATABASE_URL` for the local migration commands. Run `npm test`, `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build`.
+The npm workspaces contain a React 19 and Vite frontend with Tailwind CSS and an Express 5 API with TypeScript, Zod, Prisma 6 and PostgreSQL 16. Vitest, Supertest and React Testing Library cover backend integration and frontend behavior. The API checks HS256 bearer tokens, validates input, and enforces administrator access and booking ownership. bcrypt hashes passwords.
 
-Development and test PostgreSQL use separate databases, credentials, ports and volumes. Browser sessions keep bearer tokens in React memory. Reloading or closing the page ends the local session. This avoids persistent browser token storage, though scripts running in the page can still act as the signed-in user.
+Booking, cancellation, seat addition and event changes coordinate through a PostgreSQL lock on the affected event row. Conditional updates enforce inventory and status bounds. The booking and inventory changes commit together, and cancellation restores seats once. Bookings store historical prices in integer paise, with totals returned as decimal strings. [Developer guide](docs/ARCHITECTURE.md) · [API contracts](docs/REQUIREMENTS.md) · [Authentication and production settings](docs/AUTH.md)
+
+## Run locally
+
+Use **Node.js 24**, **npm 11**, and **Docker with Compose v2**. Verification used Node 24.24.0 and npm 11.21.3. Local ports 3000, 5173, 5433 and 5434 must be available. Run commands from the repository root in a shell without a preset `DATABASE_URL`.
+
+1. Copy `.env.example` to `.env` and `.env.test.example` to `.env.test`. These examples point to separate local PostgreSQL services. Set `JWT_SECRET` in the ignored `.env` to an independently generated value, such as one from `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep it on the server.
+2. Install the pinned dependencies and prepare development PostgreSQL:
+
+   ```sh
+   npm ci
+   npm run db:up
+   npm run db:generate
+   npm run db:migrate:deploy
+   ```
+
+   The clean-install check remains open. Two isolated attempts stalled before lifecycle scripts. The existing installation passed dependency-tree verification, tests and both builds.
+
+3. Optionally seed fictional events. Existing fixtures and their inventory are preserved on reruns:
+
+   ```sh
+   node --env-file=.env apps/api/scripts/seed-demo.mjs
+   ```
+
+4. For administrator access, set `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in your local shell or ignored `.env`. Use your own credentials. Run `npm --workspace @gatherly/api run admin:provision` and clear any temporary environment variables afterwards. The command refuses to promote an existing customer.
+5. Run `npm run dev` or run `npm run dev:api` and `npm run dev:web` in separate shells. Open [localhost:5173](http://localhost:5173). Vite proxies `/api` to the API at port 3000. A split-origin setup needs `VITE_API_BASE_URL` including `/api` at build time and the frontend's exact HTTPS `WEB_ORIGIN` on the production API.
+
+Register a customer, then sign in and open **Discover** to choose tickets. Use **My Bookings** to review or cancel a booking. Sign in with the provisioned administrator account and open **Manage Events** to manage upcoming events. Sessions are held in memory, so reloading the page requires signing in again.
+
+## Tests and checks
+
+Prepare the isolated test database before running the suite:
+
+```sh
+node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy --schema apps/api/prisma/schema.prisma
+npm test
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+```
+
+The API test runner rejects database URLs outside the configured local test database. On December 13, 2026, Batch 4A recorded **42 API tests and 13 frontend tests passing**, along with lint, formatting, type checks and both builds. The [test report](docs/TEST_REPORT.md) distinguishes that run from prior browser checks and this submission's screenshot capture.
+
+## Application screenshots
+
+![Gatherly desktop event discovery with filters and fictional upcoming events](docs/screenshots/02-discovery.png)
+
+| Customer                                                                                                                                                                         | Administrator                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [Sign in](docs/screenshots/01-login.png)                                                                                                                                         | [Manage events](docs/screenshots/07-admin-events.png) |
+| [Discovery](docs/screenshots/02-discovery.png) · [Filter results](docs/screenshots/03-filtering.png)                                                                             | [Create event](docs/screenshots/08-admin-create.png)  |
+| [Booking confirmation](docs/screenshots/04-booking-confirmation.png) · [My Bookings](docs/screenshots/05-my-bookings.png) · [Mobile](docs/screenshots/06-my-bookings-mobile.png) | [Add seats](docs/screenshots/09-admin-add-seats.png)  |
+
+## Known limitations
+
+The management list contains upcoming events. Bearer sessions require reauthentication after reload and issued tokens expire on the server. Clean installation, production pruning and hosted GitHub Actions remain unverified. Four high npm findings remain in Prisma's CLI/config dependency chain. No live deployment is documented.
 
 ## My AI Usage
 
-ChatGPT provided the assessment plan and project requirements in the user-provided brief. Codex implemented the foundation, authentication, event and booking APIs, customer frontend, and CI work. Earlier assessment-related ChatGPT planning and the technical conversation must both be preserved for submission. No human review is claimed here.
+OpenAI Codex assisted with implementation, tests, debugging, browser verification and Git operations. ChatGPT assisted with interpreting requirements, architecture guidance, developing prompts, review and test planning. The developer directed scope and decisions, reviewed checkpoints, and independently verified or supervised parts of the work such as Git and Docker readiness. This does not imply a complete manual review of the code.
 
-Earlier commits used the AI co-author address supplied in the assessment instructions. GitHub unexpectedly associated that address with an unrelated real account that did not contribute to Gatherly. Subsequent AI-assisted commits use the non-resolving placeholder addresses recorded in `AGENTS.md` to identify AI assistance accurately. Existing commits were deliberately preserved to maintain authentic TDD evidence. The original co-author trailer structure and AI disclosure requirements remain intact. Incubyte approval of the substituted addresses has not been claimed.
+AI helped draft changes and surface edge cases. Observed test failures, passing tests, local PostgreSQL checks and browser walkthroughs were used to validate behavior. AI suggestions still required correction. The event creation cycle is a documented deviation: the first test run failed on a missing module before the assertions ran, and implementation began before a dedicated RED commit was recorded. That sequence was preserved. The administrator RED was observed before implementation, and its fixture setup was corrected during GREEN. See [progress and commit evidence](docs/PROGRESS.md).
 
-See [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [progress](docs/PROGRESS.md), and [AI preservation workflow](prompts/README.md).
+Early commits used the AI co-author address supplied in assessment guidance. GitHub associated it with an unrelated account that did not contribute. Later applicable commits use non-resolving `example.invalid` addresses. The original commits remain intact, and Incubyte approval of the substituted addresses has not been confirmed. The [AI evidence manifest](prompts/AI_EVIDENCE.md) records the original session and pending exports.
+
+See the [submission checklist](docs/SUBMISSION.md) for verification and the remaining developer actions.
