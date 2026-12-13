@@ -161,3 +161,35 @@ it("keeps the booking error visible if refreshing removes an event that just sta
   expect(await screen.findByText("No upcoming events")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("already started");
 });
+
+it("keeps advanced filters collapsed initially and shows when they are applied", async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation((url) => (url === "/api/auth/login" ? login() : json({ events: [event] })));
+  open(fetch);
+  const filters = await screen.findByText("More filters");
+  expect(filters.closest("details")?.open).toBe(false);
+  fireEvent.click(filters);
+  change("Venue", "Studio");
+  click("Apply filters");
+  await screen.findByText("More filters (1)");
+  expect(fetch.mock.calls.some(([url]) => String(url).includes("venue=Studio"))).toBe(true);
+  click("Clear filters");
+  await screen.findByText("More filters");
+});
+
+it("moves keyboard focus to tickets and the successful booking result", async () => {
+  const fetch = vi.fn().mockImplementation((url) => {
+    if (url === "/api/auth/login") return login();
+    if (url === "/api/events/event-id/book")
+      return json({ booking: { id: "ref-2", tickets: 1, totalPricePaise: "12550" } }, 201);
+    return json({ events: [event] });
+  });
+  open(fetch);
+  await screen.findByRole("heading", { name: event.name });
+  click("Select tickets for Paper Moon");
+  expect(document.activeElement).toBe(screen.getByLabelText("Ticket quantity"));
+  click("Confirm booking");
+  const confirmation = await screen.findByText("Booking confirmed");
+  expect(document.activeElement?.contains(confirmation)).toBe(true);
+});
