@@ -144,5 +144,12 @@ it("validates administrator forms and reports booking history deletion conflicts
   fireEvent.click(screen.getByRole("button", { name: "Delete Night Market" }));
   fireEvent.click(await screen.findByRole("button", { name: "Confirm delete" }));
   await screen.findByText("Events with booking history cannot be deleted.");
+  await waitFor(() =>
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Keep event" }).disabled).toBe(
+      false,
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Keep event" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("NIGHT")).toBeTruthy();
 });
