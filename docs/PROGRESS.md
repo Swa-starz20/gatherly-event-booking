@@ -5,6 +5,16 @@
 - Earlier commits retain the co-author addresses supplied in the assessment brief. GitHub associated the address with an unrelated account that did not contribute. Historical commits and original conversation files remain unchanged.
 - New AI-assisted commits use `Co-authored-by: OpenAI Codex <codex@example.invalid>` and `Co-authored-by: ChatGPT <chatgpt@example.invalid>` when applicable. No Incubyte approval of this substitution is claimed.
 
+## Administrator frontend checkpoint
+
+- Added the protected `/admin/events` workspace for upcoming events. Administrators can create and edit events, add seats, and delete eligible events after confirmation. Customer and guest access use the existing session and route handling.
+- `apps/web/src/AdminEvents.tsx` owns management forms and operation feedback. `App.tsx` protects navigation, `api.ts` handles update and delete requests and conflict responses, and `styles.css` provides the responsive layout. No backend or dependency changes were needed.
+- TDD: `802c0c8` → `375407a`. The original run observed all three tests fail on missing administrator UI before the RED commit. During GREEN, fixtures were corrected to enter the intended route and return the actual API statuses. The browser found disabled controls after a rejected deletion, reproduced in RED `3b2d9fa` and fixed in GREEN `b76a1a2`.
+- Final checks passed: 39 API tests and 13 frontend tests, lint, formatting, both type checks, and both builds.
+- Local Playwright with Vite, Express and PostgreSQL verified administrator login, creation, editing without inventory or timestamp changes, seat addition, duplicate code feedback, customer route rejection and discovery, customer booking, booking-history deletion and rescheduling conflicts, successful deletion of an unbooked event, and cancellation restoring 14 available seats. The management list and editor fit at 390 px and the workflow was also exercised at 1440 px.
+- The workspace lists upcoming events only. Hosted CI was outside this verification.
+- Next task: prepare the release and submission, including production environment verification and the required submission artifacts.
+
 ## Customer frontend checkpoint
 
 - Added `/register`, `/login`, `/events`, and `/bookings`. Customers can filter real upcoming events, select tickets, book, see historical totals and cancel eligible bookings. Authentication keeps bearer tokens in memory and clears the session when a protected API call returns 401.
@@ -14,7 +24,7 @@
 - Existing Playwright browser tools verified real registration, login, filtered discovery, a two-ticket booking, history and cancellation against local Vite, Express and development PostgreSQL. Inventory went 18 → 16 → 18 and the booking became cancelled. Discovery and history fit a 390 px viewport without horizontal overflow. Keyboard skip focus and post-login navigation were also verified.
 - Added React Router DOM 7.18.7, React Testing Library 16.3.0, Testing Library DOM 10.4.1 and jsdom 27.2.0. Web tests share Vitest 4.1.12. The compatible router update cleared its reported advisories; the four existing Prisma toolchain findings remain.
 - Optional fictional event seed targets only the dedicated local development database. Verified rejection of the test database and an idempotent rerun in development. Reloading requires login again. Hosted CI and the full release browser suite were deferred.
-- Next task: implement and verify the administrator interface for event creation, editing, deletion and seat addition, reusing the customer visual foundation and real API.
+- The administrator interface followed this checkpoint and is recorded above.
 
 ## Booking and backend checkpoint
 
