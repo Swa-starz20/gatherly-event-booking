@@ -675,3 +675,71 @@ input[aria-invalid="true"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep the list close to the search controls at every viewport. */
+.discovery-hero {
+  min-height: 0;
+  padding: clamp(1.1rem, 3vw, 2.15rem);
+}
+.discovery-hero h1 {
+  font-size: clamp(2.4rem, 5.3vw, 4.8rem);
+  margin-block: 0.3rem;
+}
+.discovery-hero .hero-art {
+  width: min(31vw, 16rem);
+}
+.discovery-hero .hero-art span {
+  font-size: clamp(2.8rem, 9vw, 7.5rem);
+}
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+.advanced-filters {
+  margin-top: 0.5rem;
+}
+.advanced-filters summary {
+  width: fit-content;
+  padding: 0.55rem 0.15rem;
+  color: var(--deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+.advanced-filters .filter-grid {
+  padding: 0.65rem 0 0.2rem;
+  border-top: 1px solid var(--line);
+}
+.results {
+  margin-top: 1.45rem;
+}
+.event-art {
+  min-height: 3.4rem;
+  max-height: 6.4rem;
+}
+.event-art span {
+  width: clamp(2rem, 7vw, 4rem);
+}
+.event-card .event-content > button:not(:disabled) {
+  color: #fff;
+  background: var(--deep);
+  border-color: var(--deep);
+}
+.event-card .event-content > button:not(:disabled):hover {
+  background: #4f2080;
+}
+.booking-confirmation {
+  scroll-margin-top: 1rem;
+}
+@media (max-width: 38rem) {
+  .search-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search-row label {
+    grid-column: 1 / -1;
+  }
+  .search-row button {
+    min-height: 2.75rem;
+  }
+}
