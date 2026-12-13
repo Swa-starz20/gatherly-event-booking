@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { apiClient, type Session } from "./api.js";
 import { Auth } from "./Auth.js";
+import { AdminEvents } from "./AdminEvents.js";
 import { Bookings } from "./Bookings.js";
 import { Discover } from "./Discover.js";
 
@@ -19,6 +20,9 @@ export function App() {
       }),
     [session],
   );
+
+  const location = useLocation();
+  const afterLogin = location.state?.adminRequested === true ? "/admin/events" : "/events";
 
   function login(next: Session) {
     setAuth({ session: next, expired: false });
@@ -39,7 +43,9 @@ export function App() {
               <>
                 <NavLink to="/events">Discover</NavLink>
                 <NavLink to="/bookings">My Bookings</NavLink>
-                {session.user.role === "ADMIN" && <span className="badge">Administrator</span>}
+                {session.user.role === "ADMIN" && (
+                  <NavLink to="/admin/events">Manage Events</NavLink>
+                )}
                 <button
                   type="button"
                   className="quiet"
@@ -67,7 +73,7 @@ export function App() {
           path="/login"
           element={
             session ? (
-              <Navigate replace to="/events" />
+              <Navigate replace to={afterLogin} />
             ) : (
               <Auth key="login" register={false} onLogin={login} />
             )
@@ -77,7 +83,7 @@ export function App() {
           path="/register"
           element={
             session ? (
-              <Navigate replace to="/events" />
+              <Navigate replace to={afterLogin} />
             ) : (
               <Auth key="register" register onLogin={login} />
             )
@@ -90,6 +96,22 @@ export function App() {
         <Route
           path="/bookings"
           element={session ? <Bookings api={api} /> : <Navigate replace to="/login" />}
+        />
+        <Route
+          path="/admin/events"
+          element={
+            session?.user.role === "ADMIN" ? (
+              <AdminEvents api={api} />
+            ) : session ? (
+              <main id="main" tabIndex={-1} className="shell page">
+                <h1>Administrator access is required.</h1>
+                <p className="muted">This workspace is available to administrators only.</p>
+                <Link to="/events">Return to discovery</Link>
+              </main>
+            ) : (
+              <Navigate replace to="/login" state={{ adminRequested: true }} />
+            )
+          }
         />
         <Route path="*" element={<Navigate replace to={session ? "/events" : "/login"} />} />
       </Routes>

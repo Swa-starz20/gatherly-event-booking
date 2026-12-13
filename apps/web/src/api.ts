@@ -50,6 +50,9 @@ const errorMessages: Record<string, string> = {
   FORBIDDEN: "You do not have permission to do that.",
   NOT_FOUND: "This item is no longer available.",
   INSUFFICIENT_SEATS: "There are not enough seats left. Check availability and try again.",
+  EVENT_CODE_IN_USE: "This event code is already in use.",
+  EVENT_HAS_CONFIRMED_BOOKINGS: "Events with confirmed bookings cannot be rescheduled.",
+  EVENT_HAS_BOOKINGS: "Events with booking history cannot be deleted.",
   EVENT_STARTED: "This event has already started.",
   BOOKING_CANCELLED: "This booking has already been cancelled.",
   SEAT_LIMIT_EXCEEDED: "Seats could not be restored. Please try again later.",
@@ -73,7 +76,7 @@ export function errorMessage(error: unknown) {
 export function apiClient(token?: string, sessionEnded?: () => void) {
   return async function request<T>(
     path: string,
-    options: { body?: object; signal?: AbortSignal; method?: "POST" } = {},
+    options: { body?: object; signal?: AbortSignal; method?: "POST" | "PUT" | "DELETE" } = {},
   ): Promise<T> {
     const headers = new Headers({ Accept: "application/json" });
     if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -85,6 +88,7 @@ export function apiClient(token?: string, sessionEnded?: () => void) {
       ...(options.signal ? { signal: options.signal } : {}),
     });
     if (response.status === 401 && token) sessionEnded?.();
+    if (response.status === 204 && options.method === "DELETE") return undefined as T;
     const payload = await response.json().catch(() => null);
     if (!response.ok || payload === null) {
       throw new ApiError(response.status, payload?.error?.code ?? "INTERNAL_ERROR");

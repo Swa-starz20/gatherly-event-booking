@@ -19,19 +19,18 @@ const row = {
   availableSeats: 24,
 };
 const json = (data: object, status = 200) => new Response(JSON.stringify(data), { status });
-function open(role: "ADMIN" | "CUSTOMER" = "ADMIN") {
-  const fetch = vi
-    .fn()
-    .mockImplementation((url) =>
-      url === "/api/auth/login"
-        ? json({ token: "test", user: { id: "u", name: "Nia", role } })
-        : url === "/api/events"
-          ? json({ events: [row] })
-          : new Response(null, { status: 204 }),
-    );
+function open(role: "ADMIN" | "CUSTOMER" = "ADMIN", path = "/admin/events") {
+  const fetch = vi.fn().mockImplementation((url, options) => {
+    if (url === "/api/auth/login")
+      return json({ token: "test", user: { id: "u", name: "Nia", role } });
+    if (options?.method === "DELETE") return json({ error: { code: "EVENT_HAS_BOOKINGS" } }, 409);
+    if (options?.method !== "GET")
+      return json({ event: row }, options?.method === "POST" && url === "/api/events" ? 201 : 200);
+    return json({ events: [row] });
+  });
   vi.stubGlobal("fetch", fetch);
   render(
-    <MemoryRouter initialEntries={["/login"]}>
+    <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   );
@@ -41,7 +40,8 @@ function open(role: "ADMIN" | "CUSTOMER" = "ADMIN") {
   return fetch;
 }
 it("lets administrators navigate to management and rejects customers and guests", async () => {
-  open();
+  open("ADMIN", "/login");
+  await screen.findByRole("heading", { name: "Discover events" });
   expect(await screen.findByRole("link", { name: "Manage Events" })).toBeTruthy();
   fireEvent.click(screen.getByRole("link", { name: "Manage Events" }));
   expect(await screen.findByRole("heading", { name: "Manage events" })).toBeTruthy();
@@ -77,6 +77,7 @@ it("creates with exact paise/local time, excludes inventory on edit, adds seats,
       true,
     ),
   );
+  await screen.findByText("Event created.");
   const create = fetch.mock.calls.find(([url, o]) => url === "/api/events" && o?.method === "POST");
   expect(JSON.parse(create?.[1].body)).toEqual({
     eventCode: "GALAXY",
@@ -117,6 +118,7 @@ it("creates with exact paise/local time, excludes inventory on edit, adds seats,
   ).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Delete Night Market" }));
   expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(fetch.mock.calls.some(([, options]) => options?.method === "DELETE")).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
   await screen.findByRole("alert");
   expect(screen.getByText("NIGHT")).toBeTruthy();
