@@ -324,7 +324,9 @@ export function AdminEvents({ api }: { api: CustomerApi }) {
       setMessage("Event deleted.");
     } catch (failure) {
       setErrorMessage(errorMessage(failure));
-      if (failure instanceof ApiError && failure.status === 404) refresh();
+    } finally {
+      deletionPending.current = false;
+      setDeleting(false);
     }
   }
 
